@@ -19,6 +19,21 @@ function crearErrorHttp(status, message) {
   return error;
 }
 
+function esFechaValidaYYYYMMDD(valor) {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+    return false;
+  }
+
+  const [anio, mes, dia] = valor.split("-").map(Number);
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+
+  return (
+    fecha.getUTCFullYear() === anio &&
+    fecha.getUTCMonth() === mes - 1 &&
+    fecha.getUTCDate() === dia
+  );
+}
+
 async function obtenerPipeline() {
   return pipelineRepository.listarAgrupadasPorEtapa();
 }
@@ -71,7 +86,7 @@ async function cambiarEtapa(
     const valor = cierre.valor_adjudicado;
     const fecha = cierre.fecha_cierre;
     const valorNumerico = Number(valor);
-    const fechaLimpia = typeof fecha === "string" ? fecha.trim() : fecha;
+    const fechaLimpia = typeof fecha === "string" ? fecha.trim() : "";
 
     if (
       valor === undefined ||
@@ -79,11 +94,11 @@ async function cambiarEtapa(
       valor === "" ||
       !Number.isFinite(valorNumerico) ||
       valorNumerico <= 0 ||
-      !fechaLimpia
+      !esFechaValidaYYYYMMDD(fechaLimpia)
     ) {
       throw crearErrorHttp(
         422,
-        "Para marcar una oportunidad como adjudicada son obligatorios valor_adjudicado (> 0) y fecha_cierre",
+        "Para marcar una oportunidad como adjudicada son obligatorios valor_adjudicado (> 0) y fecha_cierre válida (YYYY-MM-DD)",
       );
     }
 
@@ -123,7 +138,7 @@ async function cambiarEtapa(
       await publicar({
         oportunidadId: actualizada.id,
         institucionId: actualizada.institucion_id,
-        valorAdjudicado: actualizada.valor_adjudicado,
+        valorAdjudicado: Number(actualizada.valor_adjudicado ?? valorAdjudicado),
         fechaCierre: actualizada.fecha_cierre,
       });
     }
