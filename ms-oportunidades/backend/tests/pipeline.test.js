@@ -74,6 +74,16 @@ describe("HU-02: Pipeline de oportunidades", () => {
       expect(pipelineRepository.actualizarEtapa).not.toHaveBeenCalled();
     });
 
+    test("rechaza con 422 una etapa inexistente", async () => {
+      await expect(
+        pipelineService.cambiarEtapa(1, "etapa_invalida"),
+      ).rejects.toMatchObject({
+        status: 422,
+      });
+      expect(pipelineRepository.obtenerPorId).not.toHaveBeenCalled();
+      expect(pipelineRepository.actualizarEtapa).not.toHaveBeenCalled();
+    });
+
     test("rechaza con 404 si la oportunidad no existe", async () => {
       pipelineRepository.obtenerPorId.mockResolvedValue(null);
 
@@ -100,6 +110,13 @@ describe("HU-02: Pipeline de oportunidades", () => {
 
       await expect(
         pipelineService.cambiarEtapa(3, "adjudicada", {
+          valor_adjudicado: "no-numerico",
+          fecha_cierre: "2026-11-30",
+        }),
+      ).rejects.toMatchObject({ status: 422 });
+
+      await expect(
+        pipelineService.cambiarEtapa(3, "adjudicada", {
           valor_adjudicado: 500000000,
         }),
       ).rejects.toMatchObject({ status: 422 });
@@ -107,21 +124,28 @@ describe("HU-02: Pipeline de oportunidades", () => {
       expect(pipelineRepository.actualizarEtapa).not.toHaveBeenCalled();
     });
 
-    test("adjudica correctamente y publica el evento con el publicador simulado (stub)", async () => {
-      const publicarAdjudicadaStub = jest.fn().mockResolvedValue(true);
+    test("adjudica correctamente, guarda primero y publica el evento con el publicador simulado (stub)", async () => {
+      const ordenEjecucion = [];
+      const publicarAdjudicadaStub = jest.fn().mockImplementation(async () => {
+        ordenEjecucion.push("publicar");
+        return true;
+      });
 
       pipelineRepository.obtenerPorId.mockResolvedValue({
         id: 4,
         institucion_id: "INST-004",
         etapa: "evaluacion",
       });
-      pipelineRepository.actualizarEtapa.mockResolvedValue({
-        id: 4,
-        institucion_id: "INST-004",
-        etapa: "adjudicada",
-        valor_adjudicado: 450000000,
-        fecha_cierre: "2026-11-30",
-        motivo_perdida: null,
+      pipelineRepository.actualizarEtapa.mockImplementation(async () => {
+        ordenEjecucion.push("guardar");
+        return {
+          id: 4,
+          institucion_id: "INST-004",
+          etapa: "adjudicada",
+          valor_adjudicado: 450000000,
+          fecha_cierre: "2026-11-30",
+          motivo_perdida: null,
+        };
       });
 
       const resultado = await pipelineService.cambiarEtapa(
@@ -132,6 +156,7 @@ describe("HU-02: Pipeline de oportunidades", () => {
       );
 
       expect(resultado.etapa).toBe("adjudicada");
+      expect(ordenEjecucion).toEqual(["guardar", "publicar"]);
       expect(publicarAdjudicadaStub).toHaveBeenCalledTimes(1);
       expect(publicarAdjudicadaStub).toHaveBeenCalledWith({
         oportunidadId: 4,

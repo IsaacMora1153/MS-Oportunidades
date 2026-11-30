@@ -12,7 +12,8 @@ async function obtenerPipeline(req, res, next) {
 async function cambiarEtapa(req, res, next) {
   try {
     const { id } = req.params;
-    const { etapa, valor_adjudicado, fecha_cierre, motivo_perdida } = req.body;
+    const { etapa, valor_adjudicado, fecha_cierre, motivo_perdida } =
+      req.body || {};
 
     const actualizada = await pipelineService.cambiarEtapa(id, etapa, {
       valor_adjudicado,

@@ -8,14 +8,28 @@ let permitirRoles = () => (req, res, next) => next();
 
 try {
   const authMiddleware = require("../middlewares/auth");
-  verificarToken = authMiddleware.verificarToken || authMiddleware;
+  const fn =
+    authMiddleware.verificarToken ||
+    authMiddleware.autenticar ||
+    authMiddleware.auth ||
+    authMiddleware;
+  if (typeof fn === "function") {
+    verificarToken = fn;
+  }
 } catch {
   // Fallback temporal mientras Jose Luis fusiona J-01
 }
 
 try {
   const rolesMiddleware = require("../middlewares/roles");
-  permitirRoles = rolesMiddleware.permitirRoles || rolesMiddleware;
+  const fn =
+    rolesMiddleware.permitirRoles ||
+    rolesMiddleware.requerirRol ||
+    rolesMiddleware.autorizarRoles ||
+    rolesMiddleware;
+  if (typeof fn === "function") {
+    permitirRoles = fn;
+  }
 } catch {
   // Fallback temporal mientras Jose Luis fusiona J-02
 }

@@ -4,17 +4,24 @@ const { ETAPAS_VALIDAS } = require("../services/transiciones");
 async function obtenerPorId(id) {
   const query = `
     SELECT id, nombre, institucion_id, responsable_id, valor_estimado,
-           fecha_limite, etapa, valor_adjudicado, fecha_cierre, motivo_perdida
+           fecha_limite_oferta, etapa, valor_adjudicado, fecha_cierre, motivo_perdida
     FROM oportunidades
     WHERE id = $1
   `;
-  const { rows } = await pool.query(query, [id]);
-  return rows[0] || null;
+  try {
+    const { rows } = await pool.query(query, [id]);
+    return rows[0] || null;
+  } catch (error) {
+    if (error.code === "22P02") {
+      return null;
+    }
+    throw error;
+  }
 }
 
 async function actualizarEtapa(
   id,
-  { etapa, valorAdjudicado = null, fechaCierre = null, motivoPerdida = null },
+  { etapa, valorAdjudicado = null, fechaCierre = null, motivoPerdida = null } = {},
 ) {
   const query = `
     UPDATE oportunidades
@@ -25,7 +32,7 @@ async function actualizarEtapa(
         updated_at = NOW()
     WHERE id = $5
     RETURNING id, nombre, institucion_id, responsable_id, valor_estimado,
-              fecha_limite, etapa, valor_adjudicado, fecha_cierre, motivo_perdida
+              fecha_limite_oferta, etapa, valor_adjudicado, fecha_cierre, motivo_perdida
   `;
   const values = [etapa, valorAdjudicado, fechaCierre, motivoPerdida, id];
   const { rows } = await pool.query(query, values);
@@ -35,9 +42,9 @@ async function actualizarEtapa(
 async function listarAgrupadasPorEtapa() {
   const query = `
     SELECT id, nombre, institucion_id, responsable_id, valor_estimado,
-           fecha_limite, etapa, valor_adjudicado, fecha_cierre, motivo_perdida
+           fecha_limite_oferta, etapa, valor_adjudicado, fecha_cierre, motivo_perdida
     FROM oportunidades
-    ORDER BY fecha_limite ASC, id ASC
+    ORDER BY fecha_limite_oferta ASC, id ASC
   `;
   const { rows } = await pool.query(query);
 

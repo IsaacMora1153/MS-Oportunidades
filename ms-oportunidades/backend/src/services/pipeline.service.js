@@ -60,27 +60,39 @@ async function cambiarEtapa(
     );
   }
 
+  const cierre = datosCierre || {};
+  const opts = opciones || {};
+
   let valorAdjudicado = null;
   let fechaCierre = null;
   let motivoPerdida = null;
 
   if (nuevaEtapa === "adjudicada") {
-    const valor = datosCierre.valor_adjudicado;
-    const fecha = datosCierre.fecha_cierre;
+    const valor = cierre.valor_adjudicado;
+    const fecha = cierre.fecha_cierre;
+    const valorNumerico = Number(valor);
+    const fechaLimpia = typeof fecha === "string" ? fecha.trim() : fecha;
 
-    if (valor === undefined || valor === null || Number(valor) <= 0 || !fecha) {
+    if (
+      valor === undefined ||
+      valor === null ||
+      valor === "" ||
+      !Number.isFinite(valorNumerico) ||
+      valorNumerico <= 0 ||
+      !fechaLimpia
+    ) {
       throw crearErrorHttp(
         422,
         "Para marcar una oportunidad como adjudicada son obligatorios valor_adjudicado (> 0) y fecha_cierre",
       );
     }
 
-    valorAdjudicado = Number(valor);
-    fechaCierre = fecha;
+    valorAdjudicado = valorNumerico;
+    fechaCierre = fechaLimpia;
   }
 
   if (nuevaEtapa === "perdida") {
-    const motivo = datosCierre.motivo_perdida;
+    const motivo = cierre.motivo_perdida;
 
     if (!motivo || String(motivo).trim().length === 0) {
       throw crearErrorHttp(
@@ -102,8 +114,10 @@ async function cambiarEtapa(
   // Y-05: Al adjudicar, guardar el cambio y luego llamar a publicarAdjudicada(...)
   if (nuevaEtapa === "adjudicada") {
     const publicar =
-      opciones.publicarAdjudicada ||
-      (publicadorEventos && publicadorEventos.publicarAdjudicada);
+      opts.publicarAdjudicada ||
+      (typeof publicadorEventos === "function"
+        ? publicadorEventos
+        : publicadorEventos && publicadorEventos.publicarAdjudicada);
 
     if (typeof publicar === "function") {
       await publicar({
