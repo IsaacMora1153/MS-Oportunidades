@@ -121,9 +121,9 @@ paths:
                   value:
                     error: "La oportunidad ya está cerrada en etapa 'adjudicada' y no puede reabrirse ni cambiar de etapa"
                 datosAdjudicadaIncompletos:
-                  summary: Faltan datos de cierre para adjudicada
+                  summary: Faltan datos de cierre para adjudicada o fecha inválida
                   value:
-                    error: "Para marcar una oportunidad como adjudicada son obligatorios valor_adjudicado (> 0) y fecha_cierre"
+                    error: "Para marcar una oportunidad como adjudicada son obligatorios valor_adjudicado (> 0) y fecha_cierre válida (YYYY-MM-DD)"
                 motivoPerdidaVacio:
                   summary: Falta motivo de pérdida
                   value:
@@ -263,7 +263,8 @@ components:
         valor_adjudicado:
           type: number
           format: double
-          exclusiveMinimum: 0
+          minimum: 0
+          exclusiveMinimum: true
           description: Obligatorio (> 0) cuando `etapa` es `adjudicada`.
           example: 450000000
         fecha_cierre:

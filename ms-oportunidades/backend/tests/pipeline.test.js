@@ -36,22 +36,32 @@ describe("HU-02: Pipeline de oportunidades", () => {
   });
 
   describe("Servicio del pipeline (pipeline.service.js)", () => {
+    const UUID_1 = "550e8400-e29b-41d4-a716-446655440001";
+    const UUID_2 = "550e8400-e29b-41d4-a716-446655440002";
+    const UUID_3 = "550e8400-e29b-41d4-a716-446655440003";
+    const UUID_4 = "550e8400-e29b-41d4-a716-446655440004";
+    const UUID_5 = "550e8400-e29b-41d4-a716-446655440005";
+    const UUID_6 = "550e8400-e29b-41d4-a716-446655440006";
+    const UUID_7 = "550e8400-e29b-41d4-a716-446655440007";
+    const UUID_8 = "550e8400-e29b-41d4-a716-446655440008";
+    const UUID_INEXISTENTE = "550e8400-e29b-41d4-a716-446655440999";
+
     test("permite una transición válida (deteccion -> oferta)", async () => {
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 1,
+        id: UUID_1,
         institucion_id: "INST-001",
         etapa: "deteccion",
       });
       pipelineRepository.actualizarEtapa.mockResolvedValue({
-        id: 1,
+        id: UUID_1,
         institucion_id: "INST-001",
         etapa: "oferta",
       });
 
-      const resultado = await pipelineService.cambiarEtapa(1, "oferta");
+      const resultado = await pipelineService.cambiarEtapa(UUID_1, "oferta");
 
       expect(resultado.etapa).toBe("oferta");
-      expect(pipelineRepository.actualizarEtapa).toHaveBeenCalledWith(1, {
+      expect(pipelineRepository.actualizarEtapa).toHaveBeenCalledWith(UUID_1, {
         etapa: "oferta",
         valorAdjudicado: null,
         fechaCierre: null,
@@ -61,13 +71,13 @@ describe("HU-02: Pipeline de oportunidades", () => {
 
     test("rechaza con 422 una transición inválida (salto de etapa)", async () => {
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 2,
+        id: UUID_2,
         institucion_id: "INST-002",
         etapa: "deteccion",
       });
 
       await expect(
-        pipelineService.cambiarEtapa(2, "evaluacion"),
+        pipelineService.cambiarEtapa(UUID_2, "evaluacion"),
       ).rejects.toMatchObject({
         status: 422,
       });
@@ -76,7 +86,7 @@ describe("HU-02: Pipeline de oportunidades", () => {
 
     test("rechaza con 422 una etapa inexistente", async () => {
       await expect(
-        pipelineService.cambiarEtapa(1, "etapa_invalida"),
+        pipelineService.cambiarEtapa(UUID_1, "etapa_invalida"),
       ).rejects.toMatchObject({
         status: 422,
       });
@@ -88,36 +98,50 @@ describe("HU-02: Pipeline de oportunidades", () => {
       pipelineRepository.obtenerPorId.mockResolvedValue(null);
 
       await expect(
-        pipelineService.cambiarEtapa(999, "oferta"),
+        pipelineService.cambiarEtapa(UUID_INEXISTENTE, "oferta"),
       ).rejects.toMatchObject({
         status: 404,
       });
     });
 
-    test("exige valor_adjudicado (> 0) y fecha_cierre al adjudicar", async () => {
+    test("exige valor_adjudicado (> 0) y fecha_cierre válida (YYYY-MM-DD) al adjudicar", async () => {
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 3,
+        id: UUID_3,
         institucion_id: "INST-003",
         etapa: "evaluacion",
       });
 
       await expect(
-        pipelineService.cambiarEtapa(3, "adjudicada", {
+        pipelineService.cambiarEtapa(UUID_3, "adjudicada", {
           valor_adjudicado: 0,
           fecha_cierre: "2026-11-30",
         }),
       ).rejects.toMatchObject({ status: 422 });
 
       await expect(
-        pipelineService.cambiarEtapa(3, "adjudicada", {
+        pipelineService.cambiarEtapa(UUID_3, "adjudicada", {
           valor_adjudicado: "no-numerico",
           fecha_cierre: "2026-11-30",
         }),
       ).rejects.toMatchObject({ status: 422 });
 
       await expect(
-        pipelineService.cambiarEtapa(3, "adjudicada", {
+        pipelineService.cambiarEtapa(UUID_3, "adjudicada", {
           valor_adjudicado: 500000000,
+        }),
+      ).rejects.toMatchObject({ status: 422 });
+
+      await expect(
+        pipelineService.cambiarEtapa(UUID_3, "adjudicada", {
+          valor_adjudicado: 500000000,
+          fecha_cierre: "30/11/2026",
+        }),
+      ).rejects.toMatchObject({ status: 422 });
+
+      await expect(
+        pipelineService.cambiarEtapa(UUID_3, "adjudicada", {
+          valor_adjudicado: 500000000,
+          fecha_cierre: "2026-02-30",
         }),
       ).rejects.toMatchObject({ status: 422 });
 
@@ -132,24 +156,24 @@ describe("HU-02: Pipeline de oportunidades", () => {
       });
 
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 4,
+        id: UUID_4,
         institucion_id: "INST-004",
         etapa: "evaluacion",
       });
       pipelineRepository.actualizarEtapa.mockImplementation(async () => {
         ordenEjecucion.push("guardar");
         return {
-          id: 4,
+          id: UUID_4,
           institucion_id: "INST-004",
           etapa: "adjudicada",
-          valor_adjudicado: 450000000,
+          valor_adjudicado: "450000000.00",
           fecha_cierre: "2026-11-30",
           motivo_perdida: null,
         };
       });
 
       const resultado = await pipelineService.cambiarEtapa(
-        4,
+        UUID_4,
         "adjudicada",
         { valor_adjudicado: 450000000, fecha_cierre: "2026-11-30" },
         { publicarAdjudicada: publicarAdjudicadaStub },
@@ -159,7 +183,7 @@ describe("HU-02: Pipeline de oportunidades", () => {
       expect(ordenEjecucion).toEqual(["guardar", "publicar"]);
       expect(publicarAdjudicadaStub).toHaveBeenCalledTimes(1);
       expect(publicarAdjudicadaStub).toHaveBeenCalledWith({
-        oportunidadId: 4,
+        oportunidadId: UUID_4,
         institucionId: "INST-004",
         valorAdjudicado: 450000000,
         fechaCierre: "2026-11-30",
@@ -168,13 +192,15 @@ describe("HU-02: Pipeline de oportunidades", () => {
 
     test("exige motivo_perdida al marcar como perdida", async () => {
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 5,
+        id: UUID_5,
         institucion_id: "INST-005",
         etapa: "evaluacion",
       });
 
       await expect(
-        pipelineService.cambiarEtapa(5, "perdida", { motivo_perdida: "   " }),
+        pipelineService.cambiarEtapa(UUID_5, "perdida", {
+          motivo_perdida: "   ",
+        }),
       ).rejects.toMatchObject({ status: 422 });
 
       expect(pipelineRepository.actualizarEtapa).not.toHaveBeenCalled();
@@ -184,12 +210,12 @@ describe("HU-02: Pipeline de oportunidades", () => {
       const publicarAdjudicadaStub = jest.fn();
 
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 6,
+        id: UUID_6,
         institucion_id: "INST-006",
         etapa: "evaluacion",
       });
       pipelineRepository.actualizarEtapa.mockResolvedValue({
-        id: 6,
+        id: UUID_6,
         institucion_id: "INST-006",
         etapa: "perdida",
         valor_adjudicado: null,
@@ -198,7 +224,7 @@ describe("HU-02: Pipeline de oportunidades", () => {
       });
 
       const resultado = await pipelineService.cambiarEtapa(
-        6,
+        UUID_6,
         "perdida",
         { motivo_perdida: "Oferta económica fuera de presupuesto" },
         { publicarAdjudicada: publicarAdjudicadaStub },
@@ -210,23 +236,23 @@ describe("HU-02: Pipeline de oportunidades", () => {
 
     test("rechaza con 422 la reapertura de una oportunidad adjudicada o perdida", async () => {
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 7,
+        id: UUID_7,
         institucion_id: "INST-007",
         etapa: "adjudicada",
       });
 
       await expect(
-        pipelineService.cambiarEtapa(7, "evaluacion"),
+        pipelineService.cambiarEtapa(UUID_7, "evaluacion"),
       ).rejects.toMatchObject({ status: 422 });
 
       pipelineRepository.obtenerPorId.mockResolvedValue({
-        id: 8,
+        id: UUID_8,
         institucion_id: "INST-008",
         etapa: "perdida",
       });
 
       await expect(
-        pipelineService.cambiarEtapa(8, "oferta"),
+        pipelineService.cambiarEtapa(UUID_8, "oferta"),
       ).rejects.toMatchObject({ status: 422 });
 
       expect(pipelineRepository.actualizarEtapa).not.toHaveBeenCalled();
@@ -234,7 +260,7 @@ describe("HU-02: Pipeline de oportunidades", () => {
 
     test("obtenerPipeline retorna las oportunidades agrupadas por etapa", async () => {
       const agrupadasMock = {
-        deteccion: [{ id: 1, nombre: "Licitación A", etapa: "deteccion" }],
+        deteccion: [{ id: UUID_1, nombre: "Licitación A", etapa: "deteccion" }],
         oferta: [],
         presentada: [],
         evaluacion: [],
