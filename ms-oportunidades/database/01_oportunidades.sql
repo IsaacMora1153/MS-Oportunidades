@@ -24,10 +24,7 @@ CREATE TABLE IF NOT EXISTS oportunidades (
     valor_adjudicado     NUMERIC(18,2) CHECK (valor_adjudicado >= 0),
     fecha_cierre         DATE,
     motivo_perdida       TEXT,
-
-    -- Control de concurrencia optimista (Informe, sec. 4.2)
-    version              INTEGER       NOT NULL DEFAULT 1,
-
+    
     created_at           TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
     updated_at           TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
 
