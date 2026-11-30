@@ -94,7 +94,7 @@ function ModalCierre({
                 required
               />
             </label>
-          )}
+          )}s
 
           <div className="modal-actions">
             <button
