@@ -20,9 +20,10 @@ const TRANSICIONES_PERMITIDAS = {
 };
 
 function esTransicionValida(etapaActual, nuevaEtapa) {
-  const permitidas = TRANSICIONES_PERMITIDAS[etapaActual];
-  if (!permitidas) return false;
-  return permitidas.includes(nuevaEtapa);
+  if (!Object.prototype.hasOwnProperty.call(TRANSICIONES_PERMITIDAS, etapaActual)) {
+    return false;
+  }
+  return TRANSICIONES_PERMITIDAS[etapaActual].includes(nuevaEtapa);
 }
 
 function esEstadoFinal(etapa) {
