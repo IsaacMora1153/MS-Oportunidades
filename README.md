@@ -40,6 +40,8 @@ ms-oportunidades/
 ├── frontend/               # Aplicación React con el tablero Kanban
 ├── .vscode/                # Configuración compartida de VS Code
 ├── docker-compose.yml      # Servicios: db (PostgreSQL) y RabbitMQ (api se agrega después)
+├── database/               # Scripts SQL (se ejecutan al crear la base de datos)
+├── docs/                   # Documentación del proyecto; docs/swagger/ tiene los YAML de la API
 ├── .env.example            # Plantilla de variables de entorno (sin valores reales)
 ├── .gitignore
 ├── .node-version           # Versión de Node.js del equipo (26.13.0)
