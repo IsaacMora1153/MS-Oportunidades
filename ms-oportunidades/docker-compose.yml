@@ -41,6 +41,8 @@ services:
       RABBITMQ_URL: amqp://rabbitmq:5672
     ports:
       - "${PORT:-3000}:3000"
+    volumes:
+      - ./docs/swagger:/docs/swagger:ro
     depends_on:
       db:
         condition: service_healthy
