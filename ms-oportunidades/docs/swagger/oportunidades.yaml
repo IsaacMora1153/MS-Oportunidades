@@ -6,6 +6,13 @@ info:
   description: >
     API REST para registrar, consultar, filtrar y actualizar oportunidades
     comerciales del CRM B2G.
+    Contrato acordado con MS-Reportes el 2026-12-01: consumen solo
+    GET /oportunidades (paginado, limit máximo 100) con la respuesta
+    { data, total, page, limit }. Campos usados: id, nombre, institucion_id,
+    etapa, fecha_limite_oferta, fecha_cierre, valor_estimado y valor_adjudicado
+    (numéricos). Etapas: deteccion, oferta, presentada, evaluacion,
+    adjudicada, perdida. Contrato congelado: cualquier cambio se avisa antes
+    a MS-Reportes.
 
 servers:
   - url: http://localhost:3000
