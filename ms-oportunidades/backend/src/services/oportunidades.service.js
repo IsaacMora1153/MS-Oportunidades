@@ -1,4 +1,5 @@
 const repo = require('../repositories/oportunidades.repository');
+const { ETAPAS_VALIDAS } = require('./transiciones');
 
 const ESTADOS_FINALES = ['adjudicada', 'perdida'];
 
@@ -83,6 +84,33 @@ async function obtenerOportunidad(id) {
 }
 
 async function listarOportunidades(filtros = {}) {
+  const { etapa, fechaLimiteDesde, fechaLimiteHasta } = filtros;
+
+  if (etapa && !ETAPAS_VALIDAS.includes(etapa)) {
+    throw crearErrorHttp(
+      400,
+      `El filtro 'etapa' no es válido. Etapas permitidas: ${ETAPAS_VALIDAS.join(', ')}`
+    );
+  }
+  if (fechaLimiteDesde && !esFechaValida(fechaLimiteDesde)) {
+    throw crearErrorHttp(
+      400,
+      "El filtro 'fecha_limite_desde' debe tener formato AAAA-MM-DD"
+    );
+  }
+  if (fechaLimiteHasta && !esFechaValida(fechaLimiteHasta)) {
+    throw crearErrorHttp(
+      400,
+      "El filtro 'fecha_limite_hasta' debe tener formato AAAA-MM-DD"
+    );
+  }
+  if (fechaLimiteDesde && fechaLimiteHasta && fechaLimiteDesde > fechaLimiteHasta) {
+    throw crearErrorHttp(
+      400,
+      "'fecha_limite_desde' no puede ser posterior a 'fecha_limite_hasta'"
+    );
+  }
+
   return repo.listar(filtros);
 }
 
