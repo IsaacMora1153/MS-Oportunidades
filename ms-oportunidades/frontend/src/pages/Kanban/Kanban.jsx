@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { api } from "../../api/cliente";
 import ModalCierre from "./ModalCierre";
@@ -175,22 +174,31 @@ function Kanban() {
     );
 
     try {
-      const cuerpo = await api.patch(
+      const data = await api.patch(
         `/oportunidades/${encodeURIComponent(oportunidad.id)}/etapa`,
         { etapa: etapaDestino, ...datosCierre },
       );
 
-      if (cuerpo?.oportunidad) {
+      if (data?.oportunidad) {
         setPipeline((prev) =>
-          reemplazarTarjetaEnColumna(prev, etapaDestino, cuerpo.oportunidad),
+          reemplazarTarjetaEnColumna(prev, etapaDestino, data.oportunidad),
         );
+      }
+
+      if (data?.advertencia) {
+        setAlerta({ tipo: "advertencia", texto: data.advertencia });
       }
 
       return true;
     } catch (error) {
       // El backend rechazó el cambio o no hubo conexión: la tarjeta vuelve a su columna
       setPipeline(estadoAnterior);
-      setAlerta({ tipo: "error", texto: error.message });
+      setAlerta({
+        tipo: "error",
+        texto:
+          error?.message ||
+          "No se pudo actualizar la etapa de la oportunidad.",
+      });
       return false;
     } finally {
       setGuardando(false);
@@ -294,6 +302,15 @@ function Kanban() {
       {alerta && (
         <div
           className={`kanban-alerta kanban-alerta-${alerta.tipo}`}
+          style={
+            alerta.tipo === "advertencia"
+              ? {
+                  backgroundColor: "#fffbeb",
+                  color: "#92400e",
+                  border: "1px solid #fcd34d",
+                }
+              : undefined
+          }
           role="alert"
         >
           <span>{alerta.texto}</span>
@@ -347,12 +364,9 @@ function Kanban() {
                           : op.valor_estimado;
 
                       const institucionMostrar =
-                        op.institucion ||
-                        op.institucion_id ||
-                        "Sin institución";
+                        op.institucion_id || "Sin institución";
 
-                      const fechaLimiteMostrar =
-                        op.fecha_limite_oferta || op.fecha_limite;
+                      const fechaLimiteMostrar = op.fecha_limite_oferta;
 
                       return (
                         <article
