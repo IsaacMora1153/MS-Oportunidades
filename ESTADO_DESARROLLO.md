@@ -50,7 +50,7 @@ Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente
 | J-05 | Dockerfile y servicio `api` | ✅ | `backend/Dockerfile`, `backend/.dockerignore`, servicio `api` en `docker-compose.yml` (depende de `db` y `rabbitmq` saludables) |
 | J-06 | Integración Swagger | ✅ | `backend/src/config/swagger.js`: une `oportunidades.yaml` y `pipeline.yaml`; omite con aviso el que falte |
 | J-07 | Frontend: auth y cliente HTTP | ✅ | Crear `frontend/src/auth/*` y `frontend/src/api/cliente.js`. Ya existe `backend/scripts/generar-token.js` para tokens de prueba |
-| J-08 | Pruebas | ⏳ | Crear `backend/tests/auth.test.js` (401/403) y `backend/tests/publicador.test.js` (RabbitMQ simulado) |
+| J-08 | Pruebas | ✅ | Crear `backend/tests/auth.test.js` (401/403) y `backend/tests/publicador.test.js` (RabbitMQ simulado) |
 | J-09 | Sprint 4 | ⏳ | `database/99_seed_secop.sql`, pruebas extremo a extremo, `docs/`, guion de la demo |
 
 ### Isaac: HU-01, gestión de oportunidades
