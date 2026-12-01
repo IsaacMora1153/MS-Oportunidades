@@ -15,16 +15,26 @@ async function cambiarEtapa(req, res, next) {
     const { etapa, valor_adjudicado, fecha_cierre, motivo_perdida } =
       req.body || {};
 
-    const actualizada = await pipelineService.cambiarEtapa(id, etapa, {
-      valor_adjudicado,
-      fecha_cierre,
-      motivo_perdida,
-    });
+    const { oportunidad, advertencia } = await pipelineService.cambiarEtapa(
+      id,
+      etapa,
+      {
+        valor_adjudicado,
+        fecha_cierre,
+        motivo_perdida,
+      },
+    );
 
-    return res.status(200).json({
+    const respuesta = {
       mensaje: "Etapa actualizada correctamente",
-      oportunidad: actualizada,
-    });
+      oportunidad,
+    };
+
+    if (advertencia) {
+      respuesta.advertencia = advertencia;
+    }
+
+    return res.status(200).json(respuesta);
   } catch (error) {
     if (error.status) {
       return res.status(error.status).json({ error: error.message });

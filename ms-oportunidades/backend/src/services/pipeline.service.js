@@ -4,14 +4,10 @@ const {
   esTransicionValida,
   esEstadoFinal,
 } = require("./transiciones");
+const publicadorEventos = require("../events/publicador");
 
-// Carga segura del publicador de Jose Luis (J-04); permite inyectar stub en pruebas (Y-05/Y-09)
-let publicadorEventos = null;
-try {
-  publicadorEventos = require("../events/publicador");
-} catch {
-  publicadorEventos = null;
-}
+const ADVERTENCIA_FALLO_EVENTO =
+  "La oportunidad fue adjudicada y guardada, pero no se pudo publicar el evento oportunidad.adjudicada en RabbitMQ.";
 
 function crearErrorHttp(status, message) {
   const error = new Error(message);
@@ -32,6 +28,25 @@ function esFechaValidaYYYYMMDD(valor) {
     fecha.getUTCMonth() === mes - 1 &&
     fecha.getUTCDate() === dia
   );
+}
+
+function normalizarFechaCierreEvento(valorRepositorio, respaldoYYYYMMDD) {
+  if (
+    typeof valorRepositorio === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(valorRepositorio)
+  ) {
+    return valorRepositorio;
+  }
+  if (respaldoYYYYMMDD) {
+    return respaldoYYYYMMDD;
+  }
+  if (
+    valorRepositorio instanceof Date &&
+    !Number.isNaN(valorRepositorio.getTime())
+  ) {
+    return valorRepositorio.toISOString().slice(0, 10);
+  }
+  return String(valorRepositorio ?? "");
 }
 
 async function obtenerPipeline() {
@@ -126,28 +141,54 @@ async function cambiarEtapa(
     motivoPerdida,
   });
 
+  let advertencia = null;
+
   // Y-05: Al adjudicar, guardar el cambio y luego llamar a publicarAdjudicada(...)
   if (nuevaEtapa === "adjudicada") {
     const publicar =
-      opts.publicarAdjudicada ||
-      (typeof publicadorEventos === "function"
-        ? publicadorEventos
-        : publicadorEventos && publicadorEventos.publicarAdjudicada);
+      typeof opts.publicarAdjudicada === "function"
+        ? opts.publicarAdjudicada
+        : publicadorEventos.publicarAdjudicada;
 
-    if (typeof publicar === "function") {
-      await publicar({
-        oportunidadId: actualizada.id,
-        institucionId: actualizada.institucion_id,
-        valorAdjudicado: Number(actualizada.valor_adjudicado ?? valorAdjudicado),
-        fechaCierre: actualizada.fecha_cierre,
-      });
+    const datosEvento = {
+      oportunidadId: String(actualizada.id ?? oportunidadId),
+      institucionId: String(
+        actualizada.institucion_id ?? oportunidad.institucion_id,
+      ),
+      valorAdjudicado: Number(actualizada.valor_adjudicado ?? valorAdjudicado),
+      fechaCierre: normalizarFechaCierreEvento(
+        actualizada.fecha_cierre,
+        fechaCierre,
+      ),
+    };
+
+    let publicado = false;
+    try {
+      publicado = (await publicar(datosEvento)) === true;
+    } catch (error) {
+      console.warn(
+        `Error inesperado al publicar oportunidad.adjudicada (oportunidad ${datosEvento.oportunidadId}):`,
+        error.message,
+      );
+      publicado = false;
+    }
+
+    if (!publicado) {
+      advertencia = ADVERTENCIA_FALLO_EVENTO;
+      console.warn(
+        `Advertencia en oportunidad ${datosEvento.oportunidadId}: ${advertencia}`,
+      );
     }
   }
 
-  return actualizada;
+  return {
+    oportunidad: actualizada,
+    advertencia,
+  };
 }
 
 module.exports = {
   obtenerPipeline,
   cambiarEtapa,
+  ADVERTENCIA_FALLO_EVENTO,
 };
