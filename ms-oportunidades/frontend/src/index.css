@@ -32,3 +32,37 @@ body {
   border-color: #3b82f6;
   color: #ffffff;
 }
+
+.panel-token {
+  padding: 8px 24px;
+  background: #fef9c3;
+  border-bottom: 1px solid #fde68a;
+  font-size: 0.85rem;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.panel-token form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
+}
+
+.panel-token input {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.panel-token button {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font: inherit;
+}

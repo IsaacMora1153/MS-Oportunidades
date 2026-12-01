@@ -1,8 +1,8 @@
+
 import { useEffect, useState } from "react";
+import { api } from "../../api/cliente";
 import ModalCierre from "./ModalCierre";
 import "./Kanban.css";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 const ETAPAS = [
   { id: "deteccion", titulo: "Detección" },
@@ -28,6 +28,7 @@ function crearPipelineVacio() {
 
 function normalizarPipeline(datos) {
   const base = crearPipelineVacio();
+
   if (!datos || typeof datos !== "object") {
     return base;
   }
@@ -35,24 +36,13 @@ function normalizarPipeline(datos) {
   for (const { id } of ETAPAS) {
     base[id] = Array.isArray(datos[id]) ? datos[id] : [];
   }
+
   return base;
-}
-
-function obtenerHeaders(incluirJson = false) {
-  const headers = {};
-  if (incluirJson) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  const token = localStorage.getItem("token");
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  return headers;
 }
 
 function formatearMoneda(valor) {
   const numero = Number(valor);
+
   if (!Number.isFinite(numero)) {
     return "$0";
   }
@@ -69,11 +59,18 @@ function formatearFecha(fecha) {
   return String(fecha).slice(0, 10);
 }
 
-function moverTarjetaEnEstado(estadoActual, oportunidad, etapaOrigen, etapaDestino) {
+function moverTarjetaEnEstado(
+  estadoActual,
+  oportunidad,
+  etapaOrigen,
+  etapaDestino,
+) {
   const origenFiltrado = (estadoActual[etapaOrigen] || []).filter(
     (item) => String(item.id) !== String(oportunidad.id),
   );
+
   const tarjetaActualizada = { ...oportunidad, etapa: etapaDestino };
+
   const destinoActualizado = [
     ...(estadoActual[etapaDestino] || []).filter(
       (item) => String(item.id) !== String(oportunidad.id),
@@ -88,7 +85,11 @@ function moverTarjetaEnEstado(estadoActual, oportunidad, etapaOrigen, etapaDesti
   };
 }
 
-function reemplazarTarjetaEnColumna(estadoActual, etapa, oportunidadActualizada) {
+function reemplazarTarjetaEnColumna(
+  estadoActual,
+  etapa,
+  oportunidadActualizada,
+) {
   return {
     ...estadoActual,
     [etapa]: (estadoActual[etapa] || []).map((item) =>
@@ -100,22 +101,7 @@ function reemplazarTarjetaEnColumna(estadoActual, etapa, oportunidadActualizada)
 }
 
 async function consultarPipelineApi() {
-  const respuesta = await fetch(`${API_URL}/pipeline`, {
-    method: "GET",
-    headers: obtenerHeaders(false),
-  });
-  const cuerpo = await respuesta.json().catch(() => null);
-
-  if (!respuesta.ok) {
-    const motivo =
-      cuerpo?.error ||
-      cuerpo?.mensaje ||
-      cuerpo?.message ||
-      `Error al cargar el pipeline (HTTP ${respuesta.status})`;
-    throw new Error(motivo);
-  }
-
-  return normalizarPipeline(cuerpo);
+  return normalizarPipeline(await api.get("/pipeline"));
 }
 
 function Kanban() {
@@ -156,6 +142,7 @@ function Kanban() {
 
   async function cargarPipeline() {
     setCargando(true);
+
     try {
       const datos = await consultarPipelineApi();
       setPipeline(datos);
@@ -188,31 +175,10 @@ function Kanban() {
     );
 
     try {
-      const respuesta = await fetch(
-        `${API_URL}/oportunidades/${encodeURIComponent(oportunidad.id)}/etapa`,
-        {
-          method: "PATCH",
-          headers: obtenerHeaders(true),
-          body: JSON.stringify({
-            etapa: etapaDestino,
-            ...datosCierre,
-          }),
-        },
+      const cuerpo = await api.patch(
+        `/oportunidades/${encodeURIComponent(oportunidad.id)}/etapa`,
+        { etapa: etapaDestino, ...datosCierre },
       );
-
-      const cuerpo = await respuesta.json().catch(() => null);
-
-      if (!respuesta.ok) {
-        // Revertir la tarjeta a su columna original si el backend rechaza el cambio
-        setPipeline(estadoAnterior);
-        const motivo =
-          cuerpo?.error ||
-          cuerpo?.mensaje ||
-          cuerpo?.message ||
-          `El servidor rechazó el cambio de etapa (HTTP ${respuesta.status}).`;
-        setAlerta({ tipo: "error", texto: motivo });
-        return false;
-      }
 
       if (cuerpo?.oportunidad) {
         setPipeline((prev) =>
@@ -221,13 +187,10 @@ function Kanban() {
       }
 
       return true;
-    } catch {
+    } catch (error) {
+      // El backend rechazó el cambio o no hubo conexión: la tarjeta vuelve a su columna
       setPipeline(estadoAnterior);
-      setAlerta({
-        tipo: "error",
-        texto:
-          "Error de red al actualizar la etapa. La tarjeta fue devuelta a su columna original.",
-      });
+      setAlerta({ tipo: "error", texto: error.message });
       return false;
     } finally {
       setGuardando(false);
@@ -239,6 +202,7 @@ function Kanban() {
       e.preventDefault();
       return;
     }
+
     setArrastrada({ oportunidad, etapaOrigen });
     e.dataTransfer.setData("text/plain", String(oportunidad.id));
     e.dataTransfer.effectAllowed = "move";
@@ -252,13 +216,17 @@ function Kanban() {
   function manejarDragOver(e, etapaDestino) {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
+
     if (etapaHover !== etapaDestino) {
       setEtapaHover(etapaDestino);
     }
   }
 
   function manejarDragLeave(e, etapaDestino) {
-    if (!e.currentTarget.contains(e.relatedTarget) && etapaHover === etapaDestino) {
+    if (
+      !e.currentTarget.contains(e.relatedTarget) &&
+      etapaHover === etapaDestino
+    ) {
       setEtapaHover(null);
     }
   }
@@ -284,9 +252,16 @@ function Kanban() {
 
   async function manejarConfirmarCierre(datosCierre) {
     if (!cierrePendiente) return;
+
     const { oportunidad, etapaOrigen, etapaDestino } = cierrePendiente;
 
-    await ejecutarCambioEtapa(oportunidad, etapaOrigen, etapaDestino, datosCierre);
+    await ejecutarCambioEtapa(
+      oportunidad,
+      etapaOrigen,
+      etapaDestino,
+      datosCierre,
+    );
+
     setCierrePendiente(null);
   }
 
@@ -305,6 +280,7 @@ function Kanban() {
             pipeline.
           </p>
         </div>
+
         <button
           type="button"
           className="kanban-refresh-btn"
@@ -364,12 +340,17 @@ function Kanban() {
                       const estaArrastrando =
                         arrastrada &&
                         String(arrastrada.oportunidad.id) === String(op.id);
+
                       const valorMostrar =
                         op.etapa === "adjudicada" && op.valor_adjudicado != null
                           ? op.valor_adjudicado
                           : op.valor_estimado;
+
                       const institucionMostrar =
-                        op.institucion || op.institucion_id || "Sin institución";
+                        op.institucion ||
+                        op.institucion_id ||
+                        "Sin institución";
+
                       const fechaLimiteMostrar =
                         op.fecha_limite_oferta || op.fecha_limite;
 
@@ -386,7 +367,9 @@ function Kanban() {
                           onDragEnd={manejarDragEnd}
                         >
                           <h3 className="card-title">{op.nombre}</h3>
-                          <p className="card-institucion">{institucionMostrar}</p>
+                          <p className="card-institucion">
+                            {institucionMostrar}
+                          </p>
 
                           <div className="card-meta">
                             <span className="card-valor">
