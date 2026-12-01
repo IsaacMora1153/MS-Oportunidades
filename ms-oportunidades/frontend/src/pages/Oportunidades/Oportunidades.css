@@ -1,0 +1,25 @@
+.op-contenedor { padding: 24px; color: #1e293b; }
+.op-encabezado { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.op-encabezado h1 { margin: 0; font-size: 1.5rem; }
+.op-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 16px; }
+.op-filtros input, .op-filtros select, .op-modal input, .op-modal textarea {
+  font: inherit; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px;
+}
+.op-filtros label, .op-modal label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.op-btn { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+.op-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.op-btn-primario { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+.op-tabla-scroll { overflow-x: auto; }
+.op-tabla { width: 100%; border-collapse: collapse; background: #fff; }
+.op-tabla th, .op-tabla td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+.op-tabla th { background: #f1f5f9; }
+.op-vacio, .op-aviso { text-align: center; color: #64748b; padding: 20px; }
+.op-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; padding: 8px 12px; }
+.op-etapa { padding: 2px 8px; border-radius: 999px; background: #e2e8f0; font-size: 0.8rem; }
+.op-etapa-adjudicada { background: #d1fae5; }
+.op-etapa-perdida { background: #fee2e2; }
+.op-paginacion { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 16px; }
+.op-modal-fondo { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+.op-modal { background: #fff; border-radius: 12px; padding: 24px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.op-modal h2 { margin: 0; }
+.op-modal-acciones { display: flex; justify-content: flex-end; gap: 8px; }
