@@ -1,0 +1,440 @@
+﻿openapi: 3.0.3
+
+info:
+  title: MS-Oportunidades - Gestión de oportunidades
+  version: 1.0.0
+  description: >
+    API REST para registrar, consultar, filtrar y actualizar oportunidades
+    comerciales del CRM B2G.
+
+servers:
+  - url: http://localhost:3000
+    description: Servidor local de desarrollo
+
+tags:
+  - name: Oportunidades
+    description: Registro, consulta, filtrado y actualización de oportunidades.
+
+paths:
+  /oportunidades:
+    get:
+      tags:
+        - Oportunidades
+      summary: Listar oportunidades
+      description: >
+        Devuelve oportunidades paginadas. Permite filtrar por etapa,
+        institución, responsable y rango de fecha límite de oferta.
+        Si no existen resultados, devuelve una lista vacía.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: etapa
+          in: query
+          required: false
+          description: Etapa del pipeline por la que se desea filtrar.
+          schema:
+            $ref: "#/components/schemas/EtapaOportunidad"
+        - name: institucion_id
+          in: query
+          required: false
+          description: Identificador de la institución en MS-Instituciones.
+          schema:
+            type: string
+            maxLength: 100
+          example: INST-001
+        - name: responsable_id
+          in: query
+          required: false
+          description: Identificador del usuario responsable.
+          schema:
+            type: string
+            maxLength: 100
+          example: USR-042
+        - name: fecha_limite_desde
+          in: query
+          required: false
+          description: Fecha mínima de límite de oferta, inclusive.
+          schema:
+            type: string
+            format: date
+          example: "2026-12-01"
+        - name: fecha_limite_hasta
+          in: query
+          required: false
+          description: Fecha máxima de límite de oferta, inclusive.
+          schema:
+            type: string
+            format: date
+          example: "2026-12-31"
+        - name: page
+          in: query
+          required: false
+          description: Número de página. Por defecto 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: limit
+          in: query
+          required: false
+          description: Cantidad de resultados por página. Por defecto 10 y máximo 100.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+          example: 10
+      responses:
+        "200":
+          description: Listado de oportunidades obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OportunidadListResponse"
+        "400":
+          description: Parámetros de filtro inválidos o rango de fechas incorrecto.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: La fecha inicial no puede ser posterior a la fecha final.
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+    post:
+      tags:
+        - Oportunidades
+      summary: Crear una oportunidad
+      description: >
+        Registra una oportunidad nueva. La etapa inicial se establece
+        automáticamente en deteccion y el responsable se obtiene del usuario
+        autenticado. La institución se valida mediante MS-Instituciones.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OportunidadCreateRequest"
+            example:
+              nombre: Suministro de equipos de cómputo
+              descripcion: Adquisición de computadores y periféricos.
+              numero_proceso: SECOP-2026-001
+              institucion_id: INST-001
+              valor_estimado: 450000000
+              fecha_limite_oferta: "2026-12-15"
+      responses:
+        "201":
+          description: Oportunidad creada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Oportunidad"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "422":
+          description: Datos inválidos o institución inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: La institución indicada no existe.
+        "503":
+          description: El servicio MS-Instituciones no está disponible.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: Servicio de instituciones no disponible.
+
+  /oportunidades/{id}:
+    get:
+      tags:
+        - Oportunidades
+      summary: Obtener una oportunidad por ID
+      description: Devuelve los datos de una oportunidad específica.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador UUID de la oportunidad.
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        "200":
+          description: Oportunidad encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Oportunidad"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          description: La oportunidad solicitada no existe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: No existe una oportunidad con el ID indicado.
+
+    put:
+      tags:
+        - Oportunidades
+      summary: Actualizar una oportunidad
+      description: >
+        Actualiza los datos editables de una oportunidad que no esté cerrada.
+        No permite modificar la etapa ni el responsable. Si se modifica la
+        institución, esta se valida mediante MS-Instituciones.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador UUID de la oportunidad.
+          schema:
+            type: string
+            format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OportunidadUpdateRequest"
+            example:
+              nombre: Suministro actualizado de equipos de cómputo
+              descripcion: Descripción actualizada del proceso.
+              numero_proceso: SECOP-2026-001
+              institucion_id: INST-001
+              valor_estimado: 475000000
+              fecha_limite_oferta: "2026-12-20"
+      responses:
+        "200":
+          description: Oportunidad actualizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Oportunidad"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          description: La oportunidad solicitada no existe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: No existe una oportunidad con el ID indicado.
+        "422":
+          description: >
+            Datos inválidos, institución inexistente o intento de actualizar
+            una oportunidad cerrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: No se puede actualizar una oportunidad cerrada.
+        "503":
+          description: El servicio MS-Instituciones no está disponible.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: Servicio de instituciones no disponible.
+
+components:
+  schemas:
+    EtapaOportunidad:
+      type: string
+      enum:
+        - deteccion
+        - oferta
+        - presentada
+        - evaluacion
+        - adjudicada
+        - perdida
+      description: Etapa válida del pipeline comercial B2G.
+
+    Oportunidad:
+      type: object
+      required:
+        - id
+        - nombre
+        - institucion_id
+        - valor_estimado
+        - fecha_limite_oferta
+        - responsable_id
+        - etapa
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        nombre:
+          type: string
+          maxLength: 255
+          example: Suministro de equipos de cómputo
+        descripcion:
+          type: string
+          nullable: true
+          example: Adquisición de computadores y periféricos.
+        numero_proceso:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: SECOP-2026-001
+        institucion_id:
+          type: string
+          maxLength: 100
+          example: INST-001
+        valor_estimado:
+          type: number
+          format: double
+          minimum: 0
+          example: 450000000
+        fecha_limite_oferta:
+          type: string
+          format: date
+          example: "2026-12-15"
+        responsable_id:
+          type: string
+          maxLength: 100
+          example: USR-042
+        etapa:
+          $ref: "#/components/schemas/EtapaOportunidad"
+        valor_adjudicado:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+          example: 430000000
+        fecha_cierre:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-12-20"
+        motivo_perdida:
+          type: string
+          nullable: true
+          example: Propuesta económica superada por otro oferente.
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-01T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-12-01T10:30:00.000Z"
+
+    OportunidadCreateRequest:
+      type: object
+      required:
+        - nombre
+        - institucion_id
+        - valor_estimado
+        - fecha_limite_oferta
+      properties:
+        nombre:
+          type: string
+          maxLength: 255
+          example: Suministro de equipos de cómputo
+        descripcion:
+          type: string
+          nullable: true
+          example: Adquisición de computadores y periféricos.
+        numero_proceso:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: SECOP-2026-001
+        institucion_id:
+          type: string
+          maxLength: 100
+          example: INST-001
+        valor_estimado:
+          type: number
+          format: double
+          minimum: 0
+          example: 450000000
+        fecha_limite_oferta:
+          type: string
+          format: date
+          example: "2026-12-15"
+
+    OportunidadUpdateRequest:
+      type: object
+      description: >
+        Todos los campos son opcionales. Solo se actualizan los campos
+        editables enviados. No se permite modificar etapa ni responsable_id.
+      properties:
+        nombre:
+          type: string
+          maxLength: 255
+          example: Suministro actualizado de equipos de cómputo
+        descripcion:
+          type: string
+          nullable: true
+          example: Descripción actualizada del proceso.
+        numero_proceso:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: SECOP-2026-001
+        institucion_id:
+          type: string
+          maxLength: 100
+          example: INST-001
+        valor_estimado:
+          type: number
+          format: double
+          minimum: 0
+          example: 475000000
+        fecha_limite_oferta:
+          type: string
+          format: date
+          example: "2026-12-20"
+
+    OportunidadListResponse:
+      type: object
+      required:
+        - data
+        - total
+        - page
+        - limit
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Oportunidad"
+        total:
+          type: integer
+          minimum: 0
+          example: 25
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 10
